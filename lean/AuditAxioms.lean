@@ -1,0 +1,30 @@
+import B2Char2
+
+#print axioms B2Char2.xorFold_pair_symm
+#print axioms B2Char2.even_mul_pred
+#print axioms B2Char2.xorFold_distinct_pairs_eq_false
+#print axioms B2Char2.doubleFact_odd
+#print axioms B2Char2.subset_counts_sum
+#print axioms B2Char2.evenSubsets_length_even
+#print axioms B2Char2.evenSubsets_length_eq_pow
+#print axioms B2Char2.xorFold_evenSubsets_true
+#print axioms B2Char2.pf_complete_even
+#print axioms B2Char2.Pi_complete_eq_false
+#print axioms B2Char2.Qword_symm
+#print axioms B2Char2.Qword_diag
+#print axioms B2Char2.Qword_rot_invariant
+#print axioms B2Char2.Qword_square_eq_complete
+#print axioms B2Char2.Qword_swap_adj
+#print axioms B2Char2.deltaMat_symm
+#print axioms B2Char2.pf_deltaMat_of_not_mem
+#print axioms B2Char2.pf_deltaMat_cons
+#print axioms B2Char2.pf_toggleEdge_of_not_mem
+#print axioms B2Char2.F_comm_eq_sum_Pi
+#print axioms B2Char2.pow_two_even
+#print axioms B2Char2.main_L3_vanishing_all_U
+#print axioms B2Char2.binom_shift_odd
+#print axioms B2Char2.dim_split_identity
+#print axioms B2Char2.testT3_eq_true
+#print axioms B2Char2.testT5_eq_true
+#print axioms B2Char2.Pi_complete_3_eq_false
+#print axioms B2Char2.Pi_complete_5_eq_false

@@ -1,0 +1,125 @@
+{
+  "dps": 50,
+  "max_err": "0.0",
+  "n_range": [
+    2,
+    20
+  ],
+  "rows": [
+    {
+      "n": 2,
+      "dim_non_even": 1,
+      "dim_all_even": 1,
+      "omega_odd_ge3": 0
+    },
+    {
+      "n": 3,
+      "dim_non_even": 2,
+      "dim_all_even": 3,
+      "omega_odd_ge3": 1
+    },
+    {
+      "n": 4,
+      "dim_non_even": 4,
+      "dim_all_even": 7,
+      "omega_odd_ge3": 4
+    },
+    {
+      "n": 5,
+      "dim_non_even": 8,
+      "dim_all_even": 15,
+      "omega_odd_ge3": 11
+    },
+    {
+      "n": 6,
+      "dim_non_even": 16,
+      "dim_all_even": 31,
+      "omega_odd_ge3": 26
+    },
+    {
+      "n": 7,
+      "dim_non_even": 32,
+      "dim_all_even": 63,
+      "omega_odd_ge3": 57
+    },
+    {
+      "n": 8,
+      "dim_non_even": 64,
+      "dim_all_even": 127,
+      "omega_odd_ge3": 120
+    },
+    {
+      "n": 9,
+      "dim_non_even": 128,
+      "dim_all_even": 255,
+      "omega_odd_ge3": 247
+    },
+    {
+      "n": 10,
+      "dim_non_even": 256,
+      "dim_all_even": 511,
+      "omega_odd_ge3": 502
+    },
+    {
+      "n": 11,
+      "dim_non_even": 512,
+      "dim_all_even": 1023,
+      "omega_odd_ge3": 1013
+    },
+    {
+      "n": 12,
+      "dim_non_even": 1024,
+      "dim_all_even": 2047,
+      "omega_odd_ge3": 2036
+    },
+    {
+      "n": 13,
+      "dim_non_even": 2048,
+      "dim_all_even": 4095,
+      "omega_odd_ge3": 4083
+    },
+    {
+      "n": 14,
+      "dim_non_even": 4096,
+      "dim_all_even": 8191,
+      "omega_odd_ge3": 8178
+    },
+    {
+      "n": 15,
+      "dim_non_even": 8192,
+      "dim_all_even": 16383,
+      "omega_odd_ge3": 16369
+    },
+    {
+      "n": 16,
+      "dim_non_even": 16384,
+      "dim_all_even": 32767,
+      "omega_odd_ge3": 32752
+    },
+    {
+      "n": 17,
+      "dim_non_even": 32768,
+      "dim_all_even": 65535,
+      "omega_odd_ge3": 65519
+    },
+    {
+      "n": 18,
+      "dim_non_even": 65536,
+      "dim_all_even": 131071,
+      "omega_odd_ge3": 131054
+    },
+    {
+      "n": 19,
+      "dim_non_even": 131072,
+      "dim_all_even": 262143,
+      "omega_odd_ge3": 262125
+    },
+    {
+      "n": 20,
+      "dim_non_even": 262144,
+      "dim_all_even": 524287,
+      "omega_odd_ge3": 524268
+    }
+  ],
+  "status": "PASS"
+}

@@ -1,0 +1,392 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\setlength{\emergencystretch}{2em}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Pf}{\operatorname{Pf}}
+\newcommand{\id}{\operatorname{id}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+
+\title{Unconditional Resolution of the Characteristic-$2$ Dimension Conjecture for $B_2(A_n(\F_p))$}
+\author{Lluis Eriksson}
+\date{December 19, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $A_n(R) = R\langle x_1, \dots, x_n\rangle$ be the free associative algebra on $n$ generators over a commutative ring $R$, with lower central series $L_1(A_n(R)) = A_n(R)$, $L_{k+1}(A_n(R)) = [A_n(R), L_k(A_n(R))]$, and associated graded pieces $B_k(A_n(R)) = L_k(A_n(R)) / L_{k+1}(A_n(R))$. Bhupatiraju, Etingof, Jordan, Kuszmaul, and Li (\emph{J.~Algebra} 372 (2012), 251 to 274; arXiv:1203.1893, Conjecture~4.7, label \texttt{b2charp}) conjectured that for every prime $p$ and every positive multidegree $m = (m_1, \dots, m_n) \in \Z_{>0}^n$ (with $n \ge 2$), $\dim_{\F_p} B_2(A_n(\F_p))[m]$ equals $2^{n-2}$ if some $m_i$ is not divisible by $p$, and $2^{n-1} - 1$ if every $m_i$ is divisible by $p$. In that paper the authors established the upper bound for all $(n, m, p)$ (Theorem~4.8, label \texttt{upbo}) and resolved the full equality for all odd primes $p > 2$ (Theorem~4.11(ii), label \texttt{maint}), leaving the lower bound at $p = 2$ for general $n \ge 5$ open.
+
+In this paper we prove the characteristic-$2$ lower bound analytically and unconditionally for all $n \ge 2$ and all $m \in \Z_{>0}^n$. Together with Theorem~3.3 and Theorem~4.2(ii) of Bhupatiraju et al.\ (2012), this completely resolves Conjecture~3.2 for all $n \ge 2$, all primes $p$, and all positive multidegrees $m$. Our proof for $p = 2$ avoids Fedosov products, cyclic homology, and division by $2$ entirely: (i) an elementary abelianization quotient $\pi_2$ supplies an $(n-1)$-dimensional image killing all $2^{n-1}-n$ higher commutator classes $T_S(m)$ indexed by odd subsets $S \subseteq [n]$ of size at least $3$; (ii) minimal-support specialization ($x_j \mapsto 1$ for $j \notin S_0$) together with the central shift $x_j \mapsto x_j + t_j$ reduces linear independence of $\{T_S(m)\}$ to the single nonvanishing statement $T_{[n]}(2, \dots, 2) \notin L_3(A_n(\F_2))$ for every odd $n = 2k+1 \ge 3$; and (iii) an explicit mod-$2$ Pfaffian functional $F_n([x_i, u]) = \sum_{T \subseteq [n]\setminus\{i\},\, |T|\text{ even}} \Pf(Q(x_i u)|_T)$ vanishes on every cyclic orbit sum (via $\sum_{s=0}^k \binom{2k}{2s} = 2^{2k-1} \equiv 0 \pmod 2$ on square orbits $a^2$), vanishes on $L_3(A_n(\F_2))[2, \dots, 2]$ (via the rank-$2$ Pfaffian expansion and the parity identity $c(c-1) \equiv 0 \pmod 2$), and evaluates to $1$ on $T_{[n]}(2, \dots, 2)$.
+
+All theorems in Sections~2 to~4 are proved purely analytically. Separately, Appendix~A documents supplementary computational checks (zero-float exact $\F_2$ scripts, a $50$-digit \texttt{mpmath} numerical cross-check of binomial identities, and \texttt{pytest} tests) and a pure-\texttt{Init} Lean~4.36.0 formalization covering $28$ audited combinatorial and algebraic lemmas (using axioms within $\{\texttt{propext},\allowbreak \texttt{Classical.choice},\allowbreak \texttt{Quot.sound}\}$, without formalizing the free-algebra quotients or the cited literature theorems).
+\end{abstract}
+
+\section{Introduction and Main Result}
+
+Throughout this paper, $\N = \{0, 1, 2, \dots\}$, $\Z_{>0} = \{1, 2, \dots\}$, and for any integer $n \ge 1$ we write $[n] = \{1, \dots, n\}$. (The companion Lean~4.36.0 and Python artifacts index generators from $0$ to $n-1$.) For a commutative unital ring $R$ and an integer $n \ge 2$, let $A_n(R) = R\langle x_1, \dots, x_n\rangle$ be the free associative $R$-algebra on $n$ generators. Its lower central series is defined recursively by
+\[L_1(A_n(R)) = A_n(R), \qquad L_{k+1}(A_n(R)) = [A_n(R), L_k(A_n(R))] \quad (k \ge 1),\]
+where $[a, b] = ab - ba$, and $B_k(A_n(R)) = L_k(A_n(R)) / L_{k+1}(A_n(R))$. The algebra $A_n(R)$ carries a natural $\N^n$-multigrading in which $x_i$ has multidegree $e_i$ (the $i$-th standard basis vector). Because the Lie bracket preserves the multigrading, $L_k(A_n(R))$ and $B_k(A_n(R))$ split into multihomogeneous parts $L_k(A_n(R))[m]$ and $B_k(A_n(R))[m]$ for $m = (m_1, \dots, m_n) \in \N^n$. For any word $w = x_{j_1}\cdots x_{j_M}$ in $A_n(R)$, we write $m(w) = (m_1(w), \dots, m_n(w)) \in \N^n$ for its multidegree, where $m_i(w)$ is the number of occurrences of $x_i$ in $w$. Let $W_m$ denote the set of all words of multidegree $m$.
+
+In their study of torsion and positive-characteristic dimension jumps in lower central series quotients, Bhupatiraju, Etingof, Jordan, Kuszmaul, and Li (BEJKL)~\cite{BEJKL2012} proposed the following conjecture (throughout, theorem and conjecture numbers refer to the arXiv:1203.1893 source: Conjecture~4.7, labeled \texttt{b2charp}).
+
+\begin{theorem}[Complete resolution of BEJKL~\cite{BEJKL2012}, Conjecture~4.7]\label{thm:main}
+Let $n \ge 2$ be an integer, let $p$ be a prime, and let $m = (m_1, \dots, m_n) \in \Z_{>0}^n$ be a positive multidegree. Then
+\[
+\dim_{\F_p} B_2(A_n(\F_p))[m] =
+\begin{cases}
+2^{n-2} & \text{if there exists } i \in [n] \text{ with } p \nmid m_i, \\
+2^{n-1} - 1 & \text{if } p \mid m_i \text{ for all } i \in [n].
+\end{cases}
+\]
+\end{theorem}
+
+\begin{remark}[Degenerate case $n = 1$]
+When $n = 1$, the algebra $A_1(\F_p) = \F_p[x_1]$ is commutative, so $B_2(A_1(\F_p))[m_1] = 0$ for all $m_1 \ge 1$. This agrees with $2^{1-1}-1 = 0$ when $p \mid m_1$, while $2^{1-2} = 1/2$ confirms that $n \ge 2$ is implicitly assumed in Conjecture~4.7 of~\cite{BEJKL2012}.
+\end{remark}
+
+\subsection*{What was already known and what is new}
+
+By~\cite{BEJKL2012}, the following ingredients are already established:
+\begin{enumerate}
+\item \emph{Upper bound for all $(n, m, p)$:} Theorem~4.8 (label \texttt{upbo}) of~\cite{BEJKL2012} proves that the right-hand side of Theorem~\ref{thm:main} is an upper bound for $\dim_{\F_p} B_2(A_n(\F_p))[m]$ for every $n \ge 2$, every prime $p$, and every $m \in \Z_{>0}^n$.
+\item \emph{All odd primes $p > 2$:} Theorem~4.11(ii) (label \texttt{maint}) of~\cite{BEJKL2012} proves Theorem~\ref{thm:main} for all primes $p > 2$ using the first cyclic homology $HC_1(A_n(\Z))$ and $2$-localized deformation theory.
+\item \emph{Small ranks at $p = 2$:} Remark~4.10 of~\cite{BEJKL2012} notes that Theorem~4.8 implies Theorem~\ref{thm:main} for $p = 2, 3$ and $n \le 4$ by an argument analogous to Theorem~4.1(2) (label \texttt{TorsionTheorem}), which relies on a MAGMA computation of $T(2,2,2) \neq 0$ in $B_2(A_3(\F_2))$.
+\item \emph{Rational dimension:} Feigin and Shoikhet~\cite{FS2007} show that $\dim_{\Q} B_2(A_n(\Q))[m] = 2^{n-2}$ for all $n \ge 2$ and all $m \in \Z_{>0}^n$.
+\item \emph{Base change to $\F_p$:} Corollary~2.13(2) (label \texttt{unco}) of~\cite{BEJKL2012} proves $B_2(A_n(\F_p))[m] \cong B_2(A_n(\Z))[m] \otimes_{\Z} \F_p$.
+\end{enumerate}
+
+Our new, purely analytical contribution is the complete proof of the lower bound at $p = 2$ for \emph{all} $n \ge 2$ and \emph{all} $m \in \Z_{>0}^n$ (including the previously open case of even multidegrees for all $n \ge 5$, and giving a self-contained non-computer proof of $T(2,2,2) \neq 0$ in $B_2(A_3(\F_2))$ as the $n = 3$ case). Combining our lower bounds with item~(1) for $p = 2$ and item~(2) for $p > 2$ completes the proof of Theorem~\ref{thm:main}.
+
+\section{Elementary Reductions and the Abelianization Quotient}
+
+We work over $\F_2$ throughout Sections~2 to~4. Thus $[a, b] = ab + ba$ in $A_n(\F_2)$, and signs play no role.
+
+\begin{lemma}[Generators of $L_2$ and $L_3$]\label{lem:gens}
+For any $n \ge 2$ and any commutative ring $R$:
+\begin{enumerate}
+\item For all $a, b, c \in A_n(R)$, one has $[ab, c] = [a, bc] + [b, ca]$.
+\item $L_2(A_n(R))$ is spanned as an $R$-module by $\{[x_i, u] : i \in [n],\; u \text{ a nonempty word}\}$.
+\item $L_3(A_n(R))$ is spanned as an $R$-module by $\{[a, [x_r, u]] : r \in [n],\; a, u \text{ nonempty words}\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), expand the right-hand side:
+\[(abc - bca) + (bca - cab) = abc - cab = [ab, c].\]
+For~(2), $L_2(A_n(R))$ is spanned by commutators $[a, b]$ of nonempty words (since commutators with scalars vanish). Repeated application of~(1) to the first argument reduces any $[a, b]$ to a sum of elements $[x_i, u]$ with $u$ a nonempty word. For~(3), $L_3(A_n(R)) = [A_n(R), L_2(A_n(R))]$ is spanned by $[a, y]$ with $a$ a nonempty word and $y$ in the spanning set of~(2).
+\end{proof}
+
+\begin{lemma}[Exact kernel of the cyclic-difference map]\label{lem:kernel-mu}
+Let $m \in \Z_{>0}^n$ with total degree $M = \sum_{i=1}^n m_i$, and let $V = \operatorname{span}_{\F_2}\{x_1, \dots, x_n\}$. Let $(A_n(\F_2) \otimes V)[m]$ be the multidegree-$m$ subspace spanned by $\{u \otimes x_i : i \in [n],\; u \in W_{m - e_i}\}$, and let
+\[\mu : (A_n(\F_2) \otimes V)[m] \longrightarrow L_2(A_n(\F_2))[m], \qquad \mu(u \otimes x_i) = [x_i, u] = x_i u + u x_i.\]
+Then $\mu$ is surjective, and $\ker(\mu)$ is spanned (indeed has an $\F_2$-basis) given by the cycle sums
+\[c(O) := \sum_{\substack{w \in O \\ w = x_i u}} u \otimes x_i\]
+as $O$ ranges over the cyclic shift orbits of $W_m$.
+\end{lemma}
+
+\begin{proof}
+Surjectivity follows immediately from Lemma~\ref{lem:gens}(2). The map $u \otimes x_i \mapsto x_i u$ is a bijection from the basis $\{u \otimes x_i : i \in [n],\; u \in W_{m - e_i}\}$ onto $W_m$. Let $\rho : W_m \to W_m$ be the cyclic left-rotation bijection defined by $\rho(x_i u) = u x_i$. Under this identification, $\mu(w) = w + \rho(w)$ in the free $\F_2$-vector space $\F_2[W_m]$. For any formal sum $\xi = \sum_{w \in W_m} c_w w$ with $c_w \in \F_2$,
+\[\mu(\xi) = \sum_{w \in W_m} \bigl(c_w + c_{\rho^{-1}(w)}\bigr) w.\]
+Thus $\mu(\xi) = 0$ if and only if $c_w = c_{\rho^{-1}(w)}$ for every $w \in W_m$, which holds if and only if $w \mapsto c_w$ is constant on each $\rho$-orbit $O \subseteq W_m$. Equivalently, $\xi$ is an $\F_2$-linear combination of the orbit indicator sums $c(O)$.
+\end{proof}
+
+We now construct the higher commutator elements and the abelianization quotient $\pi_2$.
+
+\begin{definition}[Higher commutator classes $T_S(m)$]\label{def:TS}
+Let $m = (m_1, \dots, m_n) \in (2\Z_{>0})^n$. For each subset $S \subseteq [n]$ of odd cardinality $|S| = 2k + 1 \ge 3$, write $S$ in strictly increasing order as $S = \{i_1 < i_2 < \cdots < i_{2k+1}\}$, let $\mathbf{1}_S \in \{0, 1\}^n$ be its indicator vector, and define
+\[
+T_S(m) := \Bigl[x_{i_1},\; [x_{i_2}, x_{i_3}][x_{i_4}, x_{i_5}]\cdots [x_{i_{2k}}, x_{i_{2k+1}}] \prod_{j=1}^n x_j^{m_j - (\mathbf{1}_S)_j}\Bigr] \in L_2(A_n(\F_2))[m],
+\]
+where the product of $x_j$'s is ordered by increasing index $j = 1, \dots, n$. (Since all $m_j \ge 2$, every exponent $m_j - (\mathbf{1}_S)_j$ is at least $1$.)
+\end{definition}
+
+Note that the number of odd subsets $S \subseteq [n]$ of cardinality at least $3$ is
+\[\sum_{k=1}^{\lfloor (n-1)/2 \rfloor} \binom{n}{2k+1} = 2^{n-1} - n.\]
+
+\begin{proposition}[Abelianization quotient $\pi_2$]\label{prop:pi2}
+Let $n \ge 2$ and let $m = (m_1, \dots, m_n) \in (2\Z_{>0})^n$. Set $g = \gcd(m_1, \dots, m_n)$ and $r_i = m_i / g \in \Z_{>0}$ for $i \in [n]$, so $\gcd(r_1, \dots, r_n) = 1$. Let $E_m := \F_2^n / \operatorname{span}_{\F_2}\{(r_1, \dots, r_n)\}$, and denote the image of the $i$-th standard basis vector by $\bar{f}_i \in E_m$. Then:
+\begin{enumerate}
+\item $\dim_{\F_2} E_m = n - 1$.
+\item The $\F_2$-linear map $\widetilde{\pi}_2 : (A_n(\F_2) \otimes V)[m] \to E_m$ given by $\widetilde{\pi}_2(u \otimes x_i) = \bar{f}_i$ vanishes on $\ker(\mu)$ and descends to a surjective $\F_2$-linear map $\pi_2 : B_2(A_n(\F_2))[m] \twoheadrightarrow E_m$.
+\item $\pi_2(T_S(m)) = 0$ for every odd subset $S \subseteq [n]$ with $|S| \ge 3$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $\gcd(r_1, \dots, r_n) = 1$, at least one $r_i$ is odd, so $(r_1, \dots, r_n) \neq 0$ in $\F_2^n$, proving~(1).
+
+For~(2), let $O$ be any cyclic orbit of $W_m$ and let $d = |O|$. Writing any $w \in O$ as $w = a^q$ where $a$ is a primitive word of length $d$ (the minimal period of $w$) and $q = M / d \ge 1$, the first letters of the $d$ distinct rotations $\rho^t(w)$ ($0 \le t < d$) are precisely the $d$ letters of $a$, so each $x_i$ appears as the first letter of exactly $m_i(a)$ words in $O$. Moreover, every $i \in [n]$ satisfies $m_i = q \cdot m_i(a)$, so $q \mid g$ and $m_i(a) = (g/q) r_i$. Therefore
+\[\widetilde{\pi}_2(c(O)) = \sum_{i=1}^n m_i(a)\, \bar{f}_i = \frac{g}{q} \sum_{i=1}^n r_i\, \bar{f}_i = 0 \quad \text{in } E_m.\]
+By Lemma~\ref{lem:kernel-mu}, $\widetilde{\pi}_2$ descends to a well-defined $\F_2$-linear map $\bar{\pi}_2 : L_2(A_n(\F_2))[m] \to E_m$ satisfying $\bar{\pi}_2([x_i, u]) = \bar{f}_i$. By induction on the length of a nonempty word $a$ using Lemma~\ref{lem:gens}(1), we obtain
+\[\bar{\pi}_2([a, b]) = \sum_{i=1}^n m_i(a)\, \bar{f}_i\]
+for all nonempty words $a, b$ with $m(ab) = m$. Consequently, for any generator $[a, [x_r, u]] = [a, x_r u] + [a, u x_r]$ of $L_3(A_n(\F_2))[m]$ (Lemma~\ref{lem:gens}(3)),
+\[\bar{\pi}_2([a, [x_r, u]]) = \bar{\pi}_2([a, x_r u]) + \bar{\pi}_2([a, u x_r]) = 2 \sum_{i=1}^n m_i(a)\, \bar{f}_i = 0 \quad \text{in } E_m.\]
+Thus $\bar{\pi}_2$ factors through a map $\pi_2 : B_2(A_n(\F_2))[m] \to E_m$. Surjectivity follows since $\pi_2\bigl([x_i, w_i]\bigr) = \bar{f}_i$ for $w_i = \prod_{j=1}^n x_j^{m_j - \delta_{ij}}$.
+
+For~(3), write $|S| = 2k + 1$ with $k \ge 1$. Expanding the $k$ commutators $[x_{i_{2t}}, x_{i_{2t+1}}]$ expresses $T_S(m)$ as a sum of $2^k$ terms of the form $[x_{i_1}, u_\varepsilon]$ ($\varepsilon \in \{0, 1\}^k$). Since $2^k$ is even for $k \ge 1$,
+\[\pi_2(T_S(m)) = 2^k \bar{f}_{i_1} = 0 \quad \text{in } E_m.\]
+\end{proof}
+
+\begin{lemma}[Minimal-support specialization and central shift]\label{lem:reduction}
+Suppose that for every odd integer $n = 2k + 1 \ge 3$ one has $T_{[n]}(2, \dots, 2) \notin L_3(A_n(\F_2))$. Then for every $n \ge 3$ and every even multidegree $m = (m_1, \dots, m_n) \in (2\Z_{>0})^n$, the $2^{n-1} - n$ classes $\{T_S(m) : S \subseteq [n],\; |S| \ge 3 \text{ odd}\}$ are linearly independent in $B_2(A_n(\F_2))[m]$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that there exists a nonempty collection $\mathcal{F}$ of odd subsets of $[n]$ of cardinality at least $3$ such that
+\[\sum_{S \in \mathcal{F}} T_S(m) \in L_3(A_n(\F_2)).\]
+Choose $S_0 \in \mathcal{F}$ minimal under inclusion, and set $n_0 = |S_0| = 2k + 1 \ge 3$. Consider the $\F_2$-algebra homomorphism $\sigma : A_n(\F_2) \to A_{n_0}(\F_2)$ that fixes $x_j$ for $j \in S_0$ (preserving their relative order, relabeled as $1, \dots, n_0$) and maps $x_j \mapsto 1$ for all $j \notin S_0$. Because $\sigma$ is an algebra homomorphism, $\sigma(L_3(A_n(\F_2))) \subseteq L_3(A_{n_0}(\F_2))$.
+
+For every $S \in \mathcal{F} \setminus \{S_0\}$, minimality of $S_0$ guarantees the existence of an index $j \in S \setminus S_0$. In $T_S(m)$, the generator $x_j$ occurs inside a commutator factor $[x_j, \cdot]$ (or as the outer first argument $x_{i_1}$). Since $\sigma(x_j) = 1$ is central, $[1, \cdot] = 0$, so $\sigma(T_S(m)) = 0$. On the other hand, $\sigma(T_{S_0}(m)) = T_{[n_0]}(m|_{S_0})$, where $m|_{S_0}$ denotes the restriction of $m$ to the coordinates in $S_0$ (each of which is an even integer $\ge 2$). Thus
+\[T_{[n_0]}(m|_{S_0}) \in L_3(A_{n_0}(\F_2)).\]
+
+Now let $t_1, \dots, t_{n_0}$ be commuting central indeterminates over $\F_2$, and consider the algebra homomorphism
+\[\tau : A_{n_0}(\F_2) \longrightarrow A_{n_0}(\F_2)[t_1, \dots, t_{n_0}], \qquad \tau(x_j) = x_j + t_j.\]
+Then $\tau(L_3(A_{n_0}(\F_2))) \subseteq L_3(A_{n_0}(\F_2)[t_1, \dots, t_{n_0}]) = L_3(A_{n_0}(\F_2))[t_1, \dots, t_{n_0}]$. Write $m'_1, \dots, m'_{n_0}$ for the entries of $m|_{S_0}$. Since each $t_j$ is central, we have $[x_j + t_j, y] = [x_j, y]$ for every $y$. Therefore, in $\tau(T_{[n_0]}(m|_{S_0}))$, all indeterminates $t_j$ arise exclusively from the trailing product $\prod_{j=1}^{n_0} (x_j + t_j)^{m'_j - 1}$:
+\[\tau\bigl(T_{[n_0]}(m|_{S_0})\bigr) = \Bigl[x_1,\; [x_2, x_3]\cdots [x_{n_0 - 1}, x_{n_0}] \prod_{j=1}^{n_0} (x_j + t_j)^{m'_j - 1}\Bigr].\]
+Using $A_{n_0}(\F_2)[t_1, \dots, t_{n_0}] \cong A_{n_0}(\F_2) \otimes_{\F_2} \F_2[t_1, \dots, t_{n_0}]$, extracting the coefficient of the monomial $\prod_{j=1}^{n_0} t_j^{m'_j - 2}$ (with $m'_j - 2 \ge 0$) is an $\F_2$-linear map sending $L_3(A_{n_0}(\F_2))[t_1, \dots, t_{n_0}]$ into $L_3(A_{n_0}(\F_2))$, and yields
+\[\Bigl(\prod_{j=1}^{n_0} \binom{m'_j - 1}{m'_j - 2}\Bigr) T_{[n_0]}(2, \dots, 2) \in L_3(A_{n_0}(\F_2)).\]
+Since every $m'_j$ is even, $\binom{m'_j - 1}{m'_j - 2} = m'_j - 1 \equiv 1 \pmod 2$. Hence $T_{[n_0]}(2, \dots, 2) \in L_3(A_{n_0}(\F_2))$, contradicting our hypothesis.
+\end{proof}
+
+\section{The Mod-\texorpdfstring{$2$}{2} Pfaffian Functional and Nonvanishing of \texorpdfstring{$T_{[n]}(2, \dots, 2)$}{T\_[n](2, ..., 2)}}
+
+Fix an odd integer $n = 2k + 1 \ge 3$ and set $m = (2, 2, \dots, 2) \in (2\Z_{>0})^n$. For any finite set $T$ and any symmetric zero-diagonal matrix $Q = (Q_{ab})_{a,b \in [n]}$ over $\F_2$ (i.e., $Q_{ab} = Q_{ba}$ and $Q_{aa} = 0$), let $\mathcal{M}(T)$ denote the set of perfect matchings of the complete graph on $T$ (so $\mathcal{M}(\emptyset) = \{\emptyset\}$ and $\mathcal{M}(T) = \emptyset$ when $|T|$ is odd). The \emph{mod-$2$ Pfaffian} (equivalently, mod-$2$ hafnian) of the principal submatrix $Q|_T$ is
+\[\Pf(Q|_T) := \sum_{\pi \in \mathcal{M}(T)} \prod_{\{a,b\} \in \pi} Q_{ab} \in \F_2.\]
+Note that $\Pf(Q|_\emptyset) = 1$, $\Pf(Q|_T) = 0$ if $|T|$ is odd, and because all signs equal $+1$ in $\F_2$, $\Pf(Q|_T)$ is independent of any ordering of $T$. For any $a \in T$, grouping matchings by the partner of $a$ gives the Laplace expansion
+\begin{equation}\label{eq:pf-laplace}
+\Pf(Q|_T) = \sum_{b \in T \setminus \{a\}} Q_{ab}\, \Pf\bigl(Q|_{T \setminus \{a, b\}}\bigr) \quad \text{in } \F_2.
+\end{equation}
+
+For each $i \in [n]$, define the polynomial functional
+\[P_i(Q) := \sum_{\substack{T \subseteq [n] \setminus \{i\} \\ |T| \text{ even}}} \Pf(Q|_T) \in \F_2.\]
+
+\begin{lemma}[Complete-graph vanishing]\label{lem:complete-vanish}
+Let $J_n - I_n$ be the symmetric $\F_2$-matrix with $(J_n - I_n)_{ab} = 1$ for all $a \neq b$ and $0$ on the diagonal. For every odd integer $n = 2k + 1 \ge 3$ and every $i \in [n]$,
+\[P_i(J_n - I_n) = 0 \quad \text{in } \F_2.\]
+\end{lemma}
+
+\begin{proof}
+For any subset $T \subseteq [n] \setminus \{i\}$ of even cardinality $|T| = 2s$, the number of perfect matchings of $K_{2s}$ is the double factorial $(2s - 1)!! = \prod_{t=0}^{s-1} (2t + 1)$ (with $(-1)!! := 1$), which is odd for every $s \in \N$. Therefore $\Pf((J_n - I_n)|_T) = 1$ in $\F_2$ for every even $T \subseteq [n] \setminus \{i\}$. Since $|[n] \setminus \{i\}| = 2k$ with $k \ge 1$, the number of even subsets of $[n] \setminus \{i\}$ is
+\[\sum_{s=0}^{k} \binom{2k}{2s} = 2^{2k - 1} \equiv 0 \pmod 2.\]
+Hence $P_i(J_n - I_n) = 2^{2k-1} \bmod 2 = 0$.
+\end{proof}
+
+Now, for any word $w = x_{j_1} x_{j_2} \cdots x_{j_L}$ in $A_n(\F_2)$, define the symmetric zero-diagonal matrix $Q(w)$ over $\F_2$ by setting $Q_{aa}(w) = 0$ and, for $a < b$,
+\[Q_{ab}(w) = Q_{ba}(w) := \bigl|\{(r, s) : 1 \le r < s \le L,\; j_r = a,\; j_s = b\}\bigr| \bmod 2.\]
+
+\begin{lemma}[Properties of $Q(w)$]\label{lem:Q-props}
+Let $w, a, u$ be words in $A_n(\F_2)$.
+\begin{enumerate}
+\item \emph{Cyclic invariance on $W_{(2,\dots,2)}$:} If $w = x_i u \in W_{(2,\dots,2)}$, then $Q(x_i u) = Q(u x_i)$. Consequently, $Q(w)$ is constant on every cyclic orbit $O \subseteq W_{(2,\dots,2)}$.
+\item \emph{Square words:} If $a \in W_{(1,\dots,1)}$ is a permutation word (each generator appears exactly once in $a$), then $Q(a^2) = J_n - I_n$.
+\item \emph{Moving a letter past a word:} For any letter $x_r$ and any words $a, u$, we have $Q(a x_r u) + Q(a u x_r) = \Delta(r, m(u))$, where $\Delta(r, d)$ is the symmetric zero-diagonal $\F_2$-matrix with
+\[\Delta(r, d)_{rj} = \Delta(r, d)_{jr} = d_j \bmod 2 \quad (j \neq r),\]
+and all other entries equal to $0$.
+\item \emph{Adjacent transposition:} For distinct $r, s \in [n]$ and any words $p, q$, one has $Q(p x_r x_s q) + Q(p x_s x_r q) = E_{rs}$, where $E_{rs}$ has $1$ in entries $(r, s)$ and $(s, r)$ and $0$ elsewhere.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), moving $x_i$ from the front to the back of $x_i u$ leaves the relative order of all pairs $(x_a, x_b)$ with $a, b \neq i$ unchanged. For $j > i$, the count of pairs $(i, j)$ decreases by $m_j(u)$; for $j < i$, the count of pairs $(j, i)$ increases by $m_j(u)$. Since $w \in W_{(2,\dots,2)}$, we have $m_j(u) = 2 \equiv 0 \pmod 2$ for every $j \neq i$. Hence $Q(x_i u) = Q(u x_i)$.
+
+For~(2), take any $x < y$ in $[n]$. In $a^2$, the occurrences of $x$ and $y$ appear either in the order $x, y, x, y$ (if $x$ precedes $y$ in $a$) or in the order $y, x, y, x$ (if $y$ precedes $x$ in $a$). In the first case there are $3$ pairs $(r < s)$ with $(j_r, j_s) = (x, y)$; in the second case there is $1$ such pair. Both $3$ and $1$ are congruent to $1 \pmod 2$, so $Q(a^2) = J_n - I_n$.
+
+For~(3), moving $x_r$ to the right across $u$ leaves all pairs not involving that copy of $x_r$ unchanged. For each $j > r$ it decreases the count of pairs $(r, j)$ by $m_j(u)$, and for each $j < r$ it increases the count of pairs $(j, r)$ by $m_j(u)$. Reducing modulo $2$ gives $Q(a x_r u) + Q(a u x_r) = \Delta(r, m(u))$.
+
+Part~(4) is the special case $u = x_s$ of~(3).
+\end{proof}
+
+\begin{theorem}[Pfaffian functional $F_n$ and nonvanishing of $T_{[n]}(2, \dots, 2)$]\label{thm:pfaffian-main}
+Let $n = 2k + 1 \ge 3$ be odd and let $m = (2, 2, \dots, 2) \in (2\Z_{>0})^n$. Define the $\F_2$-linear map $\widetilde{F}_n : (A_n(\F_2) \otimes V)[m] \to \F_2$ on basis elements by
+\[\widetilde{F}_n(u \otimes x_i) := P_i\bigl(Q(x_i u)\bigr).\]
+Then:
+\begin{enumerate}
+\item $\widetilde{F}_n$ vanishes on $\ker(\mu)$ and descends to a well-defined $\F_2$-linear map $F_n : L_2(A_n(\F_2))[m] \to \F_2$ satisfying
+\[F_n([a, b]) = \sum_{\substack{i \in [n] \\ m_i(a) \equiv 1 \pmod 2}} P_i\bigl(Q(ab)\bigr)\]
+for all nonempty words $a, b$ with $m(ab) = m$.
+\item $F_n$ vanishes on $L_3(A_n(\F_2))[m]$.
+\item $F_n\bigl(T_{[n]}(2, \dots, 2)\bigr) = 1$ in $\F_2$.
+\end{enumerate}
+In particular, $T_{[n]}(2, \dots, 2) \notin L_3(A_n(\F_2))$.
+\end{theorem}
+
+\begin{proof}
+\emph{Part (1).} Let $O \subseteq W_m$ be any cyclic orbit, and let $Q_O$ be the common value of $Q(w)$ for $w \in O$ (Lemma~\ref{lem:Q-props}(1)). The orbit size $|O|$ divides the total degree $2n$, and the multiplicity $q = 2n / |O|$ must divide every coordinate $m_i = 2$, so $q \in \{1, 2\}$.
+\begin{itemize}
+\item If $q = 1$ (so $|O| = 2n$), each generator $x_i$ appears as the first letter of exactly $2$ words in $O$. Hence
+\[\widetilde{F}_n(c(O)) = \sum_{i=1}^n 2\, P_i(Q_O) = 0 \quad \text{in } \F_2.\]
+\item If $q = 2$ (so $|O| = n$), every word in $O$ has the form $a^2$ for some permutation word $a \in W_{(1,\dots,1)}$, and each generator $x_i$ appears as the first letter of exactly $1$ word in $O$. By Lemma~\ref{lem:Q-props}(2), $Q_O = J_n - I_n$. By Lemma~\ref{lem:complete-vanish}, $P_i(J_n - I_n) = 0$ for every $i \in [n]$, so
+\[\widetilde{F}_n(c(O)) = \sum_{i=1}^n P_i(J_n - I_n) = 0 \quad \text{in } \F_2.\]
+\end{itemize}
+By Lemma~\ref{lem:kernel-mu}, $\widetilde{F}_n$ descends to a well-defined $\F_2$-linear map $F_n : L_2(A_n(\F_2))[m] \to \F_2$ with $F_n([x_i, u]) = P_i(Q(x_i u))$. For any nonempty words $a, b$ with $m(ab) = m$, write $a = x_{a_1} \cdots x_{a_\ell}$. Applying Lemma~\ref{lem:gens}(1) repeatedly gives $[a, b] = \sum_{t=1}^\ell [x_{a_t}, x_{a_{t+1}} \cdots x_{a_\ell} b x_{a_1} \cdots x_{a_{t-1}}]$. By Lemma~\ref{lem:Q-props}(1), every word $x_{a_t} x_{a_{t+1}} \cdots x_{a_\ell} b x_{a_1} \cdots x_{a_{t-1}}$ has the same matrix $Q(ab)$, so
+\[F_n([a, b]) = \sum_{t=1}^\ell P_{a_t}(Q(ab)) = \sum_{\substack{i \in [n] \\ m_i(a) \equiv 1 \pmod 2}} P_i\bigl(Q(ab)\bigr).\]
+
+\emph{Part (2).} By Lemma~\ref{lem:gens}(3), $L_3(A_n(\F_2))[m]$ is spanned by elements $[a, [x_r, u]] = [a, x_r u] + [a, u x_r]$ where $r \in [n]$ and $a, u$ are nonempty words with $m(a x_r u) = m$. Set $Q := Q(a x_r u)$ and define $v \in \F_2^n$ by $v_i := m_i(a) \bmod 2$. Since $m(a) + e_r + m(u) = (2, \dots, 2)$, we have $m_j(u) \equiv v_j \pmod 2$ for every $j \neq r$. By Lemma~\ref{lem:Q-props}(3), $Q(a u x_r) = Q + \Delta$, where $\Delta = \Delta(r, v)$ has $\Delta_{rj} = \Delta_{jr} = v_j$ for $j \neq r$ and $0$ elsewhere. By part~(1),
+\[F_n([a, [x_r, u]]) = \sum_{\substack{i \in [n] \\ v_i = 1}} \bigl(P_i(Q) + P_i(Q + \Delta)\bigr).\]
+Let $S := \{i \in [n] \setminus \{r\} : v_i = 1\}$. If $v_r = 1$, the term $i = r$ contributes $P_r(Q) + P_r(Q + \Delta) = 0$ because $\Delta$ vanishes on all rows and columns in $[n] \setminus \{r\}$. For any $i \in S$ and any even subset $T \subseteq [n] \setminus \{i\}$:
+\begin{itemize}
+\item If $r \notin T$, then $(Q + \Delta)|_T = Q|_T$, so $\Pf(Q|_T) + \Pf((Q + \Delta)|_T) = 0$.
+\item If $r \in T$, write $T' = T \setminus \{r\}$. Applying the Laplace expansion~\eqref{eq:pf-laplace} at $r$ and noting that $(Q + \Delta)|_{T'} = Q|_{T'}$ and $\Delta_{rj} = v_j$ for $j \in T'$, we get
+\[\Pf(Q|_T) + \Pf((Q + \Delta)|_T) = \sum_{j \in T'} \Delta_{rj}\, \Pf\bigl(Q|_{T' \setminus \{j\}}\bigr) = \sum_{j \in T' \cap S} \Pf\bigl(Q|_{T' \setminus \{j\}}\bigr).\]
+\end{itemize}
+Setting $U := T' \setminus \{j\}$ gives a bijection between triples $(i, T, j)$ with $i \in S$, $T \subseteq [n] \setminus \{i\}$ even containing $r$, and $j \in (T \setminus \{r\}) \cap S$, and triples $(U, i, j)$ with $U \subseteq [n] \setminus \{r\}$ even and $(i, j) \in (S \setminus U)^2$ distinct (with inverse $T = U \cup \{r, j\}$). Interchanging the order of summation yields
+\[F_n([a, [x_r, u]]) = \sum_{\substack{U \subseteq [n] \setminus \{r\} \\ |U| \text{ even}}} \Pf(Q|_U) \cdot \bigl|\{(i, j) \in (S \setminus U)^2 : i \neq j\}\bigr| \quad \text{in } \F_2.\]
+For each $U$, putting $c = |S \setminus U|$, the number of ordered distinct pairs in $S \setminus U$ is $c(c - 1)$, which is always even. Therefore every coefficient vanishes in $\F_2$, and $F_n([a, [x_r, u]]) = 0$.
+
+\emph{Part (3).} Expand the $k$ commutators in $T_{[n]}(2, \dots, 2)$ over $\F_2$:
+\[T_{[n]}(2, \dots, 2) = \sum_{\varepsilon \in \{0, 1\}^k} [x_1, u_\varepsilon],\]
+where $u_\varepsilon$ places $x_{2t} x_{2t+1}$ if $\varepsilon_t = 0$ and $x_{2t+1} x_{2t}$ if $\varepsilon_t = 1$ (for $t = 1, \dots, k$), followed by $x_1 x_2 \cdots x_n$. Set $Q_0 := Q(x_1 u_0)$. By Lemma~\ref{lem:Q-props}(4),
+\[Q(x_1 u_\varepsilon) = Q_0 + \sum_{t=1}^k \varepsilon_t E_{2t, 2t+1}.\]
+Let $e_t := \{2t, 2t+1\}$ for $t = 1, \dots, k$; these $k$ pairs partition $\{2, \dots, n\}$. For any matching $\pi$ of an even subset $T \subseteq \{2, \dots, n\}$, denote by $\varepsilon(e) = \varepsilon_t$ if $e = e_t$ and $\varepsilon(e) = 0$ otherwise. Then
+\[F_n\bigl(T_{[n]}(2, \dots, 2)\bigr) = \sum_{\substack{T \subseteq \{2, \dots, n\} \\ |T| \text{ even}}} \sum_{\pi \in \mathcal{M}(T)} \sum_{\varepsilon \in \{0, 1\}^k} \prod_{e \in \pi} \bigl((Q_0)_e + \varepsilon(e)\bigr) \quad \text{in } \F_2.\]
+Consider any fixed pair $(T, \pi)$. If there exists some $t \in [k]$ such that $e_t \notin \pi$, then the variable $\varepsilon_t$ does not occur in $\prod_{e \in \pi} ((Q_0)_e + \varepsilon(e))$; summing a constant over $\varepsilon_t \in \{0, 1\}$ gives $2 \equiv 0 \pmod 2$. If instead $e_t \in \pi$ for every $t \in [k]$, then since the $k$ edges $e_1, \dots, e_k$ are pairwise disjoint and cover all $2k$ vertices of $\{2, \dots, n\}$, we must have $T = \{2, \dots, n\}$ and $\pi = \{e_1, \dots, e_k\}$. For this unique pair $(T, \pi)$,
+\[\sum_{\varepsilon \in \{0, 1\}^k} \prod_{t=1}^k \bigl((Q_0)_{e_t} + \varepsilon_t\bigr) = \prod_{t=1}^k \sum_{\varepsilon_t \in \{0, 1\}} \bigl((Q_0)_{e_t} + \varepsilon_t\bigr) = \prod_{t=1}^k 1 = 1 \quad \text{in } \F_2.\]
+Hence $F_n(T_{[n]}(2, \dots, 2)) = 1$. Since $F_n$ vanishes on $L_3(A_n(\F_2))[m]$, we conclude $T_{[n]}(2, \dots, 2) \notin L_3(A_n(\F_2))$.
+\end{proof}
+
+\section{Proof of Theorem~\texorpdfstring{\ref{thm:main}}{1.1}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $n \ge 2$, let $p$ be a prime, and let $m = (m_1, \dots, m_n) \in \Z_{>0}^n$.
+
+\emph{Case 1: $p > 2$.} This is Theorem~4.11(ii) of~\cite{BEJKL2012}.
+
+\emph{Case 2: $p = 2$ and there exists $i \in [n]$ with $2 \nmid m_i$.} The upper bound $\dim_{\F_2} B_2(A_n(\F_2))[m] \le 2^{n-2}$ holds by Theorem~4.8 of~\cite{BEJKL2012}. For the lower bound, Corollary~2.13(2) of~\cite{BEJKL2012} yields $B_2(A_n(\F_2))[m] \cong B_2(A_n(\Z))[m] \otimes_{\Z} \F_2$. Since $B_2(A_n(\Z))[m]$ is a finitely generated abelian group,
+\begin{align*}
+\dim_{\F_2} B_2(A_n(\F_2))[m]
+&= \dim_{\F_2}\bigl(B_2(A_n(\Z))[m] \otimes_{\Z} \F_2\bigr) \\
+&\ge \rank_{\Z} B_2(A_n(\Z))[m] = \dim_{\Q} B_2(A_n(\Q))[m] = 2^{n-2},
+\end{align*}
+where the last equality is the theorem of Feigin and Shoikhet~\cite{FS2007}. Thus $\dim_{\F_2} B_2(A_n(\F_2))[m] = 2^{n-2}$.
+
+\emph{Case 3: $p = 2$ and $2 \mid m_i$ for all $i \in [n]$.} The upper bound $\dim_{\F_2} B_2(A_n(\F_2))[m] \le 2^{n-1} - 1$ holds by Theorem~4.8 of~\cite{BEJKL2012}. If $n = 2$, then $2^{n-1} - 1 = 1 = 2^{n-2}$, so the lower bound follows from the same Feigin and Shoikhet rank inequality as in Case~2. Now assume $n \ge 3$. By Proposition~\ref{prop:pi2}, we have a surjective $\F_2$-linear map $\pi_2 : B_2(A_n(\F_2))[m] \twoheadrightarrow E_m$ onto a space of dimension $n - 1$, and all $2^{n-1} - n$ classes $\{T_S(m) : S \subseteq [n],\; |S| \ge 3 \text{ odd}\}$ lie in $\ker(\pi_2)$. By Theorem~\ref{thm:pfaffian-main} and Lemma~\ref{lem:reduction}, these $2^{n-1} - n$ classes are linearly independent in $B_2(A_n(\F_2))[m]$ and hence in $\ker(\pi_2)$. Therefore,
+\[\dim_{\F_2} B_2(A_n(\F_2))[m] = \dim_{\F_2} \im(\pi_2) + \dim_{\F_2} \ker(\pi_2) \ge (n - 1) + (2^{n-1} - n) = 2^{n-1} - 1.\]
+Combined with the upper bound, $\dim_{\F_2} B_2(A_n(\F_2))[m] = 2^{n-1} - 1$.
+\end{proof}
+
+\begin{remark}[Scope boundary]
+Theorem~\ref{thm:main} resolves Conjecture~4.7 of~\cite{BEJKL2012} in full. The $2$-primary torsion structure of $B_2(A_n(\Z))$ over $\Z/2^\ell\Z$ for $\ell \ge 2$ (Conjecture~4.6, label \texttt{torb2}, of~\cite{BEJKL2012}) is not addressed by the present $\F_2$ Pfaffian construction.
+\end{remark}
+
+\appendix
+\section{Verification Artifacts and Formalization Scope}
+
+The proof of Theorem~\ref{thm:main} in Sections~2 to~4 is purely analytical (relying only on the cited theorems of~\cite{BEJKL2012} and~\cite{FS2007} for the upper bound, the odd-prime case, base change, and the rational dimension). As independent checks, the companion MIT repository provides exact Python scripts, a high-precision numerical cross-check, a \texttt{pytest} suite, and a pure-\texttt{Init} Lean~4.36.0 formalization of the underlying combinatorial and mod-$2$ Pfaffian lemmas.
+
+\subsection{Exact Zero-Float Checks and Numerical Cross-Check}
+
+The script \texttt{scripts/verify\_zero\_float.py} passes a self-AST audit of $(0, 0, 0, 0, 0)$ (zero float literals, zero \texttt{float()} calls, zero floating-point imports, zero \texttt{/} divisions, zero \texttt{round}/\texttt{isclose} calls) and executes the following exact checks:
+\begin{itemize}
+\item $P_i(J_n - I_n) = 0 \pmod 2$ for all odd $n \in \{3, 5, 7, 9, 11\}$ and all $i \in \{0, \dots, n-1\}$.
+\item $F_n(T_{[n]}(2, \dots, 2)) = 1 \pmod 2$ for all odd $n \in \{3, 5, 7, 9\}$.
+\item Exhaustive verification of cyclic invariance of $Q(w)$, orbit-sum vanishing $\widetilde{F}_n(c(O)) = 0$, and $L_3$-vanishing $F_n([a, [x_r, u]]) = 0$ on all words and triples for $m = (2,2,2)$ ($90$ words, $360$ triples), $m = (4,2,2)$ ($420$ words, $2520$ triples), and $m = (2,2,2,2)$ ($2520$ words, $15120$ triples), with $0$ failures.
+\item Deterministic pseudorandom sampling (seed \texttt{20261219}) of square orbits ($Q(a^2) = J_n - I_n$ and orbit-sum vanishing) and $L_3$ generators at $n = 5$ ($200$ trials) and $n = 7$ ($50$ trials), with $0$ failures.
+\item Exact $\F_2$ rank computations of $\dim_{\F_2} B_2(A_n(\F_2))[m]$ matching Theorem~\ref{thm:main} on the ten multidegrees in Table~\ref{tab:dims}, together with exact verification of linear independence of all $2^{n-1} - n$ classes $T_S(m)$ for $m = (2,2,2)$ ($1$), $(4,2,2)$ ($1$), and $(2,2,2,2)$ ($4$).
+\end{itemize}
+Separately, \texttt{scripts/hp\_check.py} performs a $50$-digit \texttt{mpmath} numerical cross-check of the integer binomial identities $\sum_{k \ge 1} \binom{n}{2k+1} = 2^{n-1} - n$ ($2 \le n \le 20$) and $\sum_{s=0}^k \binom{2k}{2s} = 2^{2k-1}$ (odd $n = 2k+1 \le 19$), reporting maximum error $0.0$; this is a high-precision numerical cross-check only, not a proof of exactness. The test suite \texttt{tests/test\_b2.py} passes \texttt{6/6} under \texttt{pytest -W error}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact $\F_2$ dimensions of $B_2(A_n(\F_2))[m]$ verified by \texttt{scripts/verify\_zero\_float.py} (0-based indices internally).}
+\label{tab:dims}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$m$ & $|W_m|$ & Orbits & $\dim L_2$ & $\rank L_3$ & $\dim B_2$ & Thm.~\ref{thm:main} \\
+\midrule
+$(1,1)$ & $2$ & $1$ & $1$ & $0$ & $1$ & $1$ \\
+$(2,2)$ & $6$ & $2$ & $4$ & $3$ & $1$ & $1$ \\
+$(1,1,1)$ & $6$ & $2$ & $4$ & $2$ & $2$ & $2$ \\
+$(2,2,2)$ & $90$ & $16$ & $74$ & $71$ & $3$ & $3$ \\
+$(3,2,2)$ & $210$ & $30$ & $180$ & $178$ & $2$ & $2$ \\
+$(4,2,2)$ & $420$ & $54$ & $366$ & $363$ & $3$ & $3$ \\
+$(1,1,1,1)$ & $24$ & $6$ & $18$ & $14$ & $4$ & $4$ \\
+$(2,1,1,1)$ & $60$ & $12$ & $48$ & $44$ & $4$ & $4$ \\
+$(2,2,1,1)$ & $180$ & $30$ & $150$ & $146$ & $4$ & $4$ \\
+$(2,2,2,2)$ & $2520$ & $318$ & $2202$ & $2195$ & $7$ & $7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lean~4.36.0 Pure-\texorpdfstring{\texttt{Init}}{Init} Formalization Scope}
+
+The module \texttt{lean/B2Char2.lean} compiles under Lean~4.36.0 with pure \texttt{Init} (no Mathlib), \texttt{warningAsError = true}, zero \texttt{sorry}, zero \texttt{native\_decide}, and passes the fresh kernel replay via \texttt{lake env leanchecker} on \texttt{B2Char2} (exact command with the fresh flag in \texttt{README.md}). The file \texttt{lean/AuditAxioms.lean} audits exactly $28$ declarations; every declaration uses only axioms within $\{\texttt{propext},\allowbreak \texttt{Classical.choice},\allowbreak \texttt{Quot.sound}\}$. Table~\ref{tab:lean} lists all $28$ audited declarations verbatim and summarizes what each establishes.
+
+\emph{Honest formalization boundary:} The Lean module formalizes the combinatorial xor-fold identities, subset parity, mod-$2$ Pfaffian expansion and rank-$2$ update cancellation, properties of $Q(w)$, the oddness of $m-1$, the dimension count identity, and kernel checks of $P_i(J_n - I_n) = 0$ and $F_n(T_{[n]}) = 1$ at $n = 3, 5$. It does \emph{not} formalize the free associative algebra $A_n(\F_2)$, the quotient $B_2(A_n(\F_2))$, the specialization/shift ring homomorphisms $\sigma, \tau$, the general-$k$ evaluation of $F_n(T_{[n]}(2,\dots,2))$, or the cited theorems from~\cite{BEJKL2012} and~\cite{FS2007}; all of those steps are proved analytically in Sections~2 to~4.
+
+\begin{table}[htbp]
+\centering
+\caption{All $28$ audited Lean~4.36.0 declarations in \texttt{B2Char2} (axioms $\subseteq \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$).}
+\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Declaration (in \texttt{B2Char2}) & Scope \\
+\midrule
+\texttt{xorFold\_pair\_symm} & Symmetric double xor-fold over distinct pairs is \texttt{false} \\
+\texttt{even\_mul\_pred} & $(c(c-1)) \bmod 2 = 0$ for all $c \in \N$ \\
+\texttt{xorFold\_distinct\_pairs\_eq\_false} & Constant symmetric double xor-fold vanishes \\
+\texttt{doubleFact\_odd} & $(2s-1)!! \bmod 2 = 1$ for all $s \in \N$ \\
+\texttt{subset\_counts\_sum} & $|\text{evenSubsets } l| + |\text{oddSubsets } l| = 2^{|l|}$ \\
+\texttt{evenSubsets\_length\_even} & $|\text{evenSubsets } l| \bmod 2 = 0$ for $|l| \ge 2$ \\
+\texttt{evenSubsets\_length\_eq\_pow} & $|\text{evenSubsets } l| = 2^{2k-1}$ for $|l| = 2k$, $k \ge 1$ \\
+\texttt{xorFold\_evenSubsets\_true} & xor-fold of \texttt{true} over even subsets is \texttt{false} ($|l| \ge 2$) \\
+\texttt{pf\_complete\_even} & $\Pf((J - I)|_l) = \texttt{true}$ on nodup even-length $l$ \\
+\texttt{Pi\_complete\_eq\_false} & $P_i(J_{2k+1} - I_{2k+1}) = \texttt{false}$ for all $k \ge 1$, $i < 2k+1$ \\
+\texttt{Qword\_symm} & $Q(w)_{ab} = Q(w)_{ba}$ for all $w, a, b$ \\
+\texttt{Qword\_diag} & $Q(w)_{aa} = \texttt{false}$ for all $w, a$ \\
+\texttt{Qword\_rot\_invariant} & $Q(i :: u) = Q(u \mathbin{++} [i])$ when all $j \neq i$ have even count \\
+\texttt{Qword\_square\_eq\_complete} & $Q(a \mathbin{++} a)_{xy} = \texttt{true}$ for nodup $a$ and distinct $x, y \in a$ \\
+\texttt{Qword\_swap\_adj} & Adjacent swap of distinct $r, s$ toggles only $(r,s)$ and $(s,r)$ \\
+\texttt{deltaMat\_symm} & Symmetry preservation under rank-$2$ update $\Delta(r, v)$ \\
+\texttt{pf\_deltaMat\_of\_not\_mem} & $\Pf((Q + \Delta)|_l) = \Pf(Q|_l)$ when $r \notin l$ \\
+\texttt{pf\_deltaMat\_cons} & $\Pf((Q+\Delta)|_{r::t}) \oplus \Pf(Q|_{r::t}) = \bigoplus_{j \in t,\, v_j} \Pf(Q|_{t \setminus \{j\}})$ ($r \notin t$) \\
+\texttt{pf\_toggleEdge\_of\_not\_mem} & $\Pf$ invariance under toggling an edge outside $l$ \\
+\texttt{F\_comm\_eq\_sum\_Pi} & Parity reduction of $\bigoplus_{x \in a} P_x(Q)$ to odd-count generators \\
+\texttt{pow\_two\_even} & $2^k \bmod 2 = 0$ for all $k \ge 1$ \\
+\texttt{main\_L3\_vanishing\_all\_U} & Double xor-fold over distinct $(i,j) \in (S \setminus U)^2$ vanishes ($U \in \text{evens}$) \\
+\texttt{binom\_shift\_odd} & $(m - 1) \bmod 2 = 1$ for all even $m \ge 2$ \\
+\texttt{dim\_split\_identity} & $(n - 1) + (2^{n-1} - n) = 2^{n-1} - 1$ for all $n \ge 2$ \\
+\texttt{testT3\_eq\_true} & Kernel check $F_3(T_{[3]}(2,2,2)) = \texttt{true}$ \\
+\texttt{testT5\_eq\_true} & Kernel check $F_5(T_{[5]}(2,2,2,2,2)) = \texttt{true}$ \\
+\texttt{Pi\_complete\_3\_eq\_false} & $P_i(J_3 - I_3) = \texttt{false}$ for all $i < 3$ \\
+\texttt{Pi\_complete\_5\_eq\_false} & $P_i(J_5 - I_5) = \texttt{false}$ for all $i < 5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{BEJKL2012}
+S.~Bhupatiraju, P.~Etingof, D.~Jordan, W.~Kuszmaul, and J.~Li,
+\emph{Lower central series of a free associative algebra over the integers and finite fields},
+J.~Algebra \textbf{372} (2012), 251 to 274 (arXiv:1203.1893).
+
+\bibitem{FS2007}
+B.~Feigin and B.~Shoikhet,
+\emph{On $[A, A]/[A, [A, A]]$ and on a $W_n$-action on the consecutive commutators of free associative algebra},
+Math.~Res.~Lett.~\textbf{14} (2007), no.~5, 781 to 795 (arXiv:math/0610410).
+\end{thebibliography}
+
+\end{document}
