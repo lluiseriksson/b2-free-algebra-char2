@@ -25,7 +25,7 @@ The paper indexes generators as $x_1, \dots, x_n$ (`[n] = {1, ..., n}`), while t
 
 ## Honest Verification Scope
 
-The proof of the main theorem in Sections 2 to 4 is purely analytical (relying only on cited theorems of BEJKL 2012 and Feigin and Shoikhet 2007). The Lean module formalizes the combinatorial xor-fold identities, subset parity, mod-2 Pfaffian expansion and rank-2 update cancellation, matrix `Q(w)` properties, oddness of `m - 1`, dimension split identity, and kernel checks at `n = 3, 5`; it does not formalize the free associative algebra, the quotient $B_2(A_n(\mathbb{F}_2))$, the specialization/shift homomorphisms, the general-$k$ evaluation of $F_n(T_{[n]}(2, \dots, 2))$, or the cited literature theorems.
+The proof of the main theorem in Sections 2 to 4 is purely analytical (relying only on cited theorems of BEJKL 2012 and Feigin and Shoikhet 2007). The Lean module formalizes the combinatorial xor-fold identities, subset parity, mod-2 Pfaffian expansion and rank-at-most-2 update cancellation, matrix `Q(w)` properties, oddness of `m - 1`, dimension split identity, and kernel checks at `n = 3, 5`; it does not formalize the free associative algebra, the quotient $B_2(A_n(\mathbb{F}_2))$, the specialization/shift homomorphisms, the general-$k$ evaluation of $F_n(T_{[n]}(2, \dots, 2))$, or the cited literature theorems.
 
 ## Reproduction
 
